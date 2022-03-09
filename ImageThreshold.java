@@ -65,6 +65,7 @@ public class ImageThreshold extends Frame implements ActionListener {
 		addWindowListener(new ExitListener());
 		setSize(width*2+400, height+100);
 		setVisible(true);
+		plotHistogram(source.image);
 	}
 	class ExitListener extends WindowAdapter {
 		public void windowClosing(WindowEvent e) {
@@ -86,6 +87,54 @@ public class ImageThreshold extends Frame implements ActionListener {
 			plot.addObject(new VerticalBar(Color.BLACK, threshold, 100));
 		}
 	}
+
+	private int getMax(int[][] histogram) {
+		int[] maxValues = new int[] {0,0,0};
+		for (int i = 0; i < histogram[0].length; i++) {
+			maxValues[0] = Math.max(maxValues[0], histogram[0][i]);
+			maxValues[1] = Math.max(maxValues[1], histogram[1][i]);
+			maxValues[2] = Math.max(maxValues[2], histogram[2][i]);
+		}
+		return Math.max(maxValues[0], Math.max(maxValues[1], maxValues[2]));
+	}
+
+	public void plotHistogram(BufferedImage img) {
+		int[][] histogram = generateHistogram(img);
+		plot.clearObjects();
+		double scale = getMax(histogram) > 200 ? 200 * 1.0 / getMax(histogram) : 1;
+			for (int i = 0; i < histogram.length; i++) {
+				for(int j = 0; j < histogram[i].length - 1; j++){
+					if(histogram[i][j] != 0){
+						int y0 = (int) Math.round(histogram[i][j] * scale);
+						int y1 = (int) Math.round(histogram[i][j+1] * scale);
+						if(i == 0){
+							plot.addObject(new LineSegment(Color.RED, j, y0, j+1, y1));
+						}
+						else if(i == 1){
+							plot.addObject(new LineSegment(Color.GREEN, j, y0, j+1, y1));
+
+						}
+						else if(i == 2){
+							plot.addObject(new LineSegment(Color.BLUE, j, y0, j+1, y1));
+
+						}
+					}
+				}
+			}
+	}
+
+	private int[][] generateHistogram(BufferedImage img) {
+		int[][] h = new int[3][256];
+		for(int i = 0; i < height; i++){
+			for (int j = 0; j < width; j++) {
+				h[0][new Color(img.getRGB(j, i)).getRed()]++;
+				h[1][new Color(img.getRGB(j, i)).getGreen()]++;
+				h[2][new Color(img.getRGB(j, i)).getBlue()]++;
+			}
+		}
+		return h;
+	}
+
 	public static void main(String[] args) {
 		new ImageThreshold(args.length==1 ? args[0] : "fingerprint.png");
 	}
