@@ -1,21 +1,23 @@
 // Skeletal program for the "Image Threshold" assignment
 // Written by:  Minglun Gong
 
-import java.util.*;
 import java.awt.*;
 import java.awt.event.*;
 import java.awt.image.*;
-import java.awt.geom.*;
 import java.io.*;
 import javax.imageio.*;
 
 // Main class
+
 public class ImageThreshold extends Frame implements ActionListener {
 	BufferedImage input;
 	int width, height;
 	TextField texThres, texOffset;
 	ImageCanvas source, target;
 	PlotCanvas2 plot;
+
+
+
 	// Constructor
 	public ImageThreshold(String name) {
 		super("Image Histogram");
@@ -65,7 +67,7 @@ public class ImageThreshold extends Frame implements ActionListener {
 		addWindowListener(new ExitListener());
 		setSize(width*2+400, height+100);
 		setVisible(true);
-		plotHistogram(source.image);
+		plotHistogram(generateHistogram(source.image));
 	}
 	class ExitListener extends WindowAdapter {
 		public void windowClosing(WindowEvent e) {
@@ -83,8 +85,7 @@ public class ImageThreshold extends Frame implements ActionListener {
 				texThres.setText("128");
 				threshold = 128;
 			}
-			plot.clearObjects();
-			plot.addObject(new VerticalBar(Color.BLACK, threshold, 100));
+			manualThreshold(threshold,source.image);
 		}
 	}
 
@@ -98,8 +99,8 @@ public class ImageThreshold extends Frame implements ActionListener {
 		return Math.max(maxValues[0], Math.max(maxValues[1], maxValues[2]));
 	}
 
-	public void plotHistogram(BufferedImage img) {
-		int[][] histogram = generateHistogram(img);
+	public void plotHistogram(int [][]histogram) {
+
 		plot.clearObjects();
 		double scale = getMax(histogram) > 200 ? 200 * 1.0 / getMax(histogram) : 1;
 			for (int i = 0; i < histogram.length; i++) {
@@ -134,6 +135,40 @@ public class ImageThreshold extends Frame implements ActionListener {
 		}
 		return h;
 	}
+
+	private void manualThreshold(int threshold,BufferedImage img) {
+		 int[][] Fred=new int [width][height];
+		 int [][] FGreen=new int [width][height];
+		 int [][] FBlue=new int [width][height];
+		ImageCanvas image = new ImageCanvas(input.getWidth(),input.getHeight());
+
+		for (int i = 0; i <width ; i++) {
+			for (int j = 0; j <height ; j++) {
+				Color clr=new Color(img.getRGB(i,j));
+				if (clr.getRed()<threshold){
+					Fred[i][j]=threshold;
+				}else {
+					Fred[i][j] = 1;
+				}if (clr.getGreen()<threshold){
+					FGreen[i][j]=threshold;
+				}else {FGreen[i][j]=1;}
+
+				if(clr.getBlue()<threshold){
+						FBlue[i][j]=threshold;
+					}else{
+					FBlue[i][j]=1;
+				}
+				Color newClr=new Color(Fred[i][j],FGreen[i][j],FBlue[i][j]);
+				image.image.setRGB(i,j,newClr.getRGB());
+			}
+		}
+		target.resetImage(image.image);
+		int[][] ints = generateHistogram(image.image);
+		plotHistogram(ints);
+	}
+
+
+
 
 	public static void main(String[] args) {
 		new ImageThreshold(args.length==1 ? args[0] : "fingerprint.png");
