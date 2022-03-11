@@ -175,62 +175,49 @@ public class ImageThreshold extends Frame implements ActionListener {
 
 	public void adaptiveThreshold(int offset, BufferedImage image) {
 		ImageCanvas newImage = new ImageCanvas(input.getWidth(),input.getHeight());
-		int windowSize = 7;
-		int numberOfGroups = (int)(width * height * 1.0) / windowSize;
-
-		for (int i = 1; i < numberOfGroups; i++) {
-			int startX = windowSize * (i-1);
-			int startY = windowSize * (i-1);
-			int endX = 7*i - 1;
-			int endY = 7*i - 1;
-			if(endX > width) {
-				endX = width;
-			}
-			if(endY > height) {
-				endY = height;
-			}
-			int[] mean = mean(startX,startY,endX,endY,image);
-			int[] threshold = new int[] {mean[0] - offset,mean[1] - offset,mean[2] - offset};
-			for (int j = startX; j < endX; j++) {
-				for (int k = startY; k < endY; k++) {
-					Color clr= new Color(image.getRGB(i,j));
-					if(clr.getRed() < threshold[0]){
-						clr = new Color(0,clr.getGreen(),clr.getBlue());
-					}else{
-						clr = new Color(255,clr.getGreen(),clr.getBlue());
+		for (int i = 0; i < width; i+=7) {
+			for (int j = 0; j < height; j+=7) {
+				int[] mean = mean(i,j,image);
+				int[] threshold = new int[] {mean[0] - offset,mean[1] - offset,mean[2] - offset};
+				for (int t = i; t < i+7 && t < width; t++) {
+					for (int k = j; k < j+7 && k < height; k++) {
+						Color clr= new Color(image.getRGB(t,k));
+						if(clr.getRed() < threshold[0]){
+							clr = new Color(0,clr.getGreen(),clr.getBlue());
+						}else{
+							clr = new Color(255,clr.getGreen(),clr.getBlue());
+						}
+						if(clr.getGreen() < threshold[1]){
+							clr = new Color(clr.getRed(),0,clr.getBlue());
+						}else{
+							clr = new Color(clr.getRed(),255,clr.getBlue());
+						}
+						if(clr.getBlue() < threshold[2]){
+							clr = new Color(clr.getRed(),clr.getGreen(),0);
+						}else{
+							clr = new Color(clr.getRed(),clr.getGreen(),255);
+						}
+						newImage.image.setRGB(t,k,clr.getRGB());
 					}
-					if(clr.getGreen() < threshold[1]){
-						clr = new Color(clr.getRed(),0,clr.getBlue());
-					}else{
-						clr = new Color(clr.getRed(),255,clr.getBlue());
-					}
-					if(clr.getBlue() < threshold[2]){
-						clr = new Color(clr.getRed(),clr.getGreen(),0);
-					}else{
-						clr = new Color(clr.getRed(),clr.getGreen(),255);
-					}
-					newImage.image.setRGB(j,k,clr.getRGB());
 				}
 			}
 		}
 		target.resetImage(newImage.image);
 	}
 
-	public int[] mean(int startX,int startY,int endX,int endY, BufferedImage image) {
+	public int[] mean(int startX,int startY,BufferedImage image) {
 		double[] mean = new double[] {0,0,0};
-		System.out.println(startX + " " + startY + " " + endX + " " + endY);
-		for (int i = startX; i < endX; i++) {
-			for (int j = startY; j < endY; j++) {
+		for (int i = startX; i < startX+7 && i < width; i++) {
+			for (int j = startY; j < startY+7 && j < height; j++) {
 				Color clr = new Color(image.getRGB(i,j));
 				mean[0] += clr.getRed();
 				mean[1] += clr.getGreen();
 				mean[2] += clr.getBlue();
 			}
 		}
-		System.out.println(Arrays.toString(mean));
 		int[] result = new int[3];
 		for (int i = 0; i < 3; i++) {
-			mean[i] /= (endX - startX) * (endY - startY);
+			mean[i] /= 49;
 			result[i] = (int) Math.round(mean[i]);
 		}
 		return result;
@@ -457,6 +444,6 @@ public class ImageThreshold extends Frame implements ActionListener {
 
 
 	public static void main(String[] args) {
-		new ImageThreshold(args.length==1 ? args[0] : "fingerprint.png");
+		new ImageThreshold(args.length==1 ? args[0] : "signal_hill.png");
 	}
 }
