@@ -146,17 +146,17 @@ public class ImageThreshold extends Frame implements ActionListener {
 			for (int j = 0; j <height ; j++) {
 				Color clr=new Color(img.getRGB(i,j));
 				if (clr.getRed()<threshold){
-					Fred[i][j]=threshold;
+					Fred[i][j]=0;
 				}else {
-					Fred[i][j] = 1;
+					Fred[i][j] = 255;
 				}if (clr.getGreen()<threshold){
-					FGreen[i][j]=threshold;
-				}else {FGreen[i][j]=1;}
+					FGreen[i][j]=0;
+				}else {FGreen[i][j]=255;}
 
 				if(clr.getBlue()<threshold){
-						FBlue[i][j]=threshold;
+						FBlue[i][j]=0;
 					}else{
-					FBlue[i][j]=1;
+					FBlue[i][j]=255;
 				}
 				Color newClr=new Color(Fred[i][j],FGreen[i][j],FBlue[i][j]);
 				image.image.setRGB(i,j,newClr.getRGB());
