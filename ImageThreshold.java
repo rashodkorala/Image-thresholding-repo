@@ -118,52 +118,122 @@ public class ImageThreshold extends Frame implements ActionListener {
 	public int[] otsuThreshold(BufferedImage image) {
 		int[][] histogram = generateHistogram(image);
 		double[][] probabilty = new double[3][256];
-		int[] total = new int[] {0,0,0};
+
 		for (int i = 0; i < histogram[0].length; i++) {
 			probabilty[0][i] = (double)histogram[0][i] / (double)(width * height);
 			probabilty[1][i] = (double)histogram[1][i] / (double)(width * height);
 			probabilty[2][i] = (double)histogram[2][i] / (double)(width * height);
 		}
-		for (int i = 0; i < histogram[0].length; i++) {
-			total[0] += histogram[0][i];
-			total[1] += histogram[1][i];
-			total[2] += histogram[2][i];
+		double[][] variance = new double[3][256];		
+		for (int i = 1; i < 256; i++) {
+			double[] weight0 = new double[] {0,0,0};
+			double[] mean0 = new double[] {0,0,0};
+			double[] mean1 = new double[] {0,0,0};
+			for (int j = 0; j < i; j++) {
+				for(int z = 0; z < 3; z++) {
+					weight0[z] += probabilty[z][j];
+					mean0[z] += j * probabilty[z][j];
+				}
+			}
+			for(int j = i; j < 256; j++) {
+				for(int z = 0; z < 3; z++) {
+					mean1[z] += j * probabilty[z][j];
+				}
+			}
+			for (int j = 0; j < 3; j++) {
+				mean0[j] /= weight0[j];
+				mean1[j] /= (1 - weight0[j]);
+			}
+			for (int j = 0; j < 3; j++) {
+				variance[j][i] = weight0[j] * (1 - weight0[j]) * (mean0[j] - mean1[j]) * (mean0[j] - mean1[j]);
+			}
 		}
+
+		int[] threshold = new int[] {0,0,0};
+		double[] maxVariance = new double[] {variance[0][0],variance[1][0],variance[2][0]};
+		for (int i = 1; i < 256; i++) {
+
+			if(maxVariance[0] < variance[0][i]) {
+				threshold[0] = i;
+				maxVariance[0] = variance[0][i];
+			}
+			if(maxVariance[1] < variance[1][i]) {
+				threshold[1] = i;
+				maxVariance[1] = variance[1][i];
+			}
+			if(maxVariance[2] < variance[2][i]) {
+				threshold[2] = i;
+				maxVariance[2] = variance[2][i];
+			}
+		}
+
+		return threshold;
+
+	}
+
+	public void adaptiveThreshold(int offset, BufferedImage image) {
+		ImageCanvas newImage = new ImageCanvas(input.getWidth(),input.getHeight());
+		int windowSize = 7;
+		int numberOfGroups = (int)(width * height * 1.0) / windowSize;
+
+		for (int i = 1; i < numberOfGroups; i++) {
+			int startX = 7*(i-1);
+			int startY = 7*(i-1);
+			int endX = 7*i - 1;
+			int endY = 7*i - 1;
+			if(endX > width) {
+				endX = width;
+			}
+			if(endY > height) {
+				endY = height;
+			}
+			int[] mean = mean(startX,startY,endX,endY,image);
+			int[] threshold = new int[] {mean[0] - offset,mean[1] - offset,mean[2] - offset};
+			for (int j = startX; j < endX; j++) {
+				for (int k = startY; k < endY; k++) {
+					Color clr= new Color(image.getRGB(i,j));
+					if(clr.getRed() < threshold[0]){
+						clr = new Color(0,clr.getGreen(),clr.getBlue());
+					}else{
+						clr = new Color(255,clr.getGreen(),clr.getBlue());
+					}
+					if(clr.getGreen() < threshold[1]){
+						clr = new Color(clr.getRed(),0,clr.getBlue());
+					}else{
+						clr = new Color(clr.getRed(),255,clr.getBlue());
+					}
+					if(clr.getBlue() < threshold[2]){
+						clr = new Color(clr.getRed(),clr.getGreen(),0);
+					}else{
+						clr = new Color(clr.getRed(),clr.getGreen(),255);
+					}
+					newImage.image.setRGB(j,k,clr.getRGB());
+				}
+			}
+		}
+		target.resetImage(newImage.image);
+	}
+
+	public int[] mean(int startX,int startY,int endX,int endY, BufferedImage image) {
 		double[] mean = new double[] {0,0,0};
-		double[] variance = new double[] {0,0,0};
-		double[] threshold = new double[] {0,0,0};
-		double[] maxVariance = new double[] {0,0,0};
-		for (int i = 0; i < histogram[0].length; i++) {
-			mean[0] += i * probabilty[0][i];
-			mean[1] += i * probabilty[1][i];
-			mean[2] += i * probabilty[2][i];
+		for (int i = startX; i < endX; i++) {
+			for (int j = startY; j < endY; j++) {
+				Color clr = new Color(image.getRGB(i,j));
+				mean[0] += clr.getRed();
+				mean[1] += clr.getGreen();
+				mean[2] += clr.getBlue();
+			}
 		}
-		for (int i = 0; i < histogram[0].length; i++) {
-			variance[0] += (i - mean[0]) * (i - mean[0]) * probabilty[0][i];
-			variance[1] += (i - mean[1]) * (i - mean[1]) * probabilty[1][i];
-			variance[2] += (i - mean[2]) * (i - mean[2]) * probabilty[2][i];
-		}
-		for (int i = 0; i < histogram[0].length; i++) {
-			threshold[0] += i * probabilty[0][i] * variance[0];
-			threshold[1] += i * probabilty[1][i] * variance[1];
-			threshold[2] += i * probabilty[2][i] * variance[2];
-		}
-		for (int i = 0; i < histogram[0].length; i++) {
-			maxVariance[0] = Math.max(maxVariance[0], threshold[0]);
-			maxVariance[1] = Math.max(maxVariance[1], threshold[1]);
-			maxVariance[2] = Math.max(maxVariance[2], threshold[2]);
-		}
+		System.out.println(Arrays.toString(mean));
 		int[] result = new int[3];
-		result[0] = (int)Math.round(maxVariance[0]);
-		result[1] = (int)Math.round(maxVariance[1]);
-		result[2] = (int)Math.round(maxVariance[2]);
+		for (int i = 0; i < 3; i++) {
+			mean[i] /= (endX - startX) * (endY - startY);
+			result[i] = (int) Math.round(mean[i]);
+		}
 		return result;
-
 	}
 
-	public void adaptiveThreshold(int offset,BufferedImage image ) {
-		
-	}
+	
 
 	public void plotHistogram(int [][]histogram) {
 		plot.clearObjects();
@@ -233,7 +303,7 @@ public class ImageThreshold extends Frame implements ActionListener {
 		target.resetImage(image.image);
 		// int[][] ints = generateHistogram(target.image);
 		// plotHistogram(ints);
-	
+		System.out.println(Arrays.toString(thresholds));
 		plot.clearObjects();
 		plotVerticleBar(Color.RED, thresholds[0], 120);
 		plotVerticleBar(Color.GREEN, thresholds[1], 120);
