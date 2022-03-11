@@ -86,6 +86,10 @@ public class ImageThreshold extends Frame implements ActionListener {
 				threshold = 128;
 			}
 			manualThreshold(threshold,source.image);
+		}if ( ((Button)e.getSource()).getLabel().equals("Automatic Selection") ) {
+			int i = autoThreshold(source.image);
+			System.out.println(i);
+			manualThreshold(i,source.image);
 		}
 	}
 
@@ -163,8 +167,53 @@ public class ImageThreshold extends Frame implements ActionListener {
 			}
 		}
 		target.resetImage(image.image);
-		int[][] ints = generateHistogram(image.image);
+		int[][] ints = generateHistogram(target.image);
 		plotHistogram(ints);
+	}
+	private int autoThreshold(BufferedImage img) {
+		int T = 128;
+		int g1tot = 0,g2tot = 0;
+
+		int[][] g1 = new int[width][height];
+		int[][] g2 = new int[width][height];
+
+		int prevT=0;
+		while((T-prevT)>=0) {
+
+			for (int i = 0; i < width; i++) {
+				for (int j = 0; j < height; j++) {
+					Color clr = new Color(img.getRGB(i, j));
+					int grey = (clr.getRed() + clr.getGreen() + clr.getBlue()) / 3;
+					if (grey < T) {
+						g1[i][j] = grey;
+					} else {
+						g2[i][j] = grey;
+					}
+				/*if (clr.getRed() < T) {
+					g1[i][j] = clr.getRed();
+				} else {
+					Fredg2[i][j] = clr.getRed();
+				}
+				if (clr.getGreen() < T) {
+					FGreeng1[i][j] = clr.getGreen();
+				} else {
+					FGreeng2[i][j] = clr.getGreen();
+				}
+				if (clr.getBlue() < T) {
+					FBlueg1[i][j] = clr.getBlue();
+				} else {
+					FBlueg2[i][j] = clr.getBlue();
+				}*/
+					g1tot = g1tot + g1[i][j];
+					g2tot = g2tot + g2[i][j];
+				}
+			}
+			int avgG1 = g1tot / (width * height);
+			int avgG2 = g2tot / (width * height);
+			prevT=T;
+			T=(avgG1 + avgG2)/2;
+		}
+		return T;
 	}
 
 
