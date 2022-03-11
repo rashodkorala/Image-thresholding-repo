@@ -86,10 +86,23 @@ public class ImageThreshold extends Frame implements ActionListener {
 				threshold = 128;
 			}
 			manualThreshold(threshold,source.image);
-		}if ( ((Button)e.getSource()).getLabel().equals("Automatic Selection") ) {
+		}else if ( ((Button)e.getSource()).getLabel().equals("Automatic Selection") ) {
 			int i = autoThreshold(source.image);
 			System.out.println(i);
 			manualThreshold(i,source.image);
+		}else if ( ((Button)e.getSource()).getLabel().equals("Otsu's Method") ) {
+			int[] i = otsuThreshold(source.image);
+			System.out.println(i);
+			manualThreshold(i[0],source.image);
+		}else if ( ((Button)e.getSource()).getLabel().equals("Adaptive Mean-C") ) {
+			int offset;
+			try {
+				offset = Integer.parseInt(texOffset.getText());
+			} catch (Exception ex) {
+				texOffset.setText("10");
+				offset = 10;
+			}
+			adaptiveThreshold(offset,source.image);
 		}
 	}
 
@@ -103,24 +116,72 @@ public class ImageThreshold extends Frame implements ActionListener {
 		return Math.max(maxValues[0], Math.max(maxValues[1], maxValues[2]));
 	}
 
-	public void plotHistogram(int [][]histogram) {
+	public int[] otsuThreshold(BufferedImage image) {
+		int[][] histogram = generateHistogram(image);
+		double[][] probabilty = new double[3][256];
+		int[] total = new int[] {0,0,0};
+		for (int i = 0; i < histogram[0].length; i++) {
+			probabilty[0][i] = (double)histogram[0][i] / (double)(width * height);
+			probabilty[1][i] = (double)histogram[1][i] / (double)(width * height);
+			probabilty[2][i] = (double)histogram[2][i] / (double)(width * height);
+		}
+		for (int i = 0; i < histogram[0].length; i++) {
+			total[0] += histogram[0][i];
+			total[1] += histogram[1][i];
+			total[2] += histogram[2][i];
+		}
+		double[] mean = new double[] {0,0,0};
+		double[] variance = new double[] {0,0,0};
+		double[] threshold = new double[] {0,0,0};
+		double[] maxVariance = new double[] {0,0,0};
+		for (int i = 0; i < histogram[0].length; i++) {
+			mean[0] += i * probabilty[0][i];
+			mean[1] += i * probabilty[1][i];
+			mean[2] += i * probabilty[2][i];
+		}
+		for (int i = 0; i < histogram[0].length; i++) {
+			variance[0] += (i - mean[0]) * (i - mean[0]) * probabilty[0][i];
+			variance[1] += (i - mean[1]) * (i - mean[1]) * probabilty[1][i];
+			variance[2] += (i - mean[2]) * (i - mean[2]) * probabilty[2][i];
+		}
+		for (int i = 0; i < histogram[0].length; i++) {
+			threshold[0] += i * probabilty[0][i] * variance[0];
+			threshold[1] += i * probabilty[1][i] * variance[1];
+			threshold[2] += i * probabilty[2][i] * variance[2];
+		}
+		for (int i = 0; i < histogram[0].length; i++) {
+			maxVariance[0] = Math.max(maxVariance[0], threshold[0]);
+			maxVariance[1] = Math.max(maxVariance[1], threshold[1]);
+			maxVariance[2] = Math.max(maxVariance[2], threshold[2]);
+		}
+		int[] result = new int[3];
+		result[0] = (int)Math.round(maxVariance[0]);
+		result[1] = (int)Math.round(maxVariance[1]);
+		result[2] = (int)Math.round(maxVariance[2]);
+		return result;
 
+	}
+
+	public void adaptiveThreshold(int offset,BufferedImage image ) {
+		
+	}
+
+	public void plotHistogram(int [][]histogram) {
 		plot.clearObjects();
 		double scale = getMax(histogram) > 200 ? 200 * 1.0 / getMax(histogram) : 1;
 			for (int i = 0; i < histogram.length; i++) {
 				for(int j = 0; j < histogram[i].length - 1; j++){
 					if(histogram[i][j] != 0){
 						int y0 = (int) Math.round(histogram[i][j] * scale);
-						int y1 = (int) Math.round(histogram[i][j+1] * scale);
 						if(i == 0){
-							plot.addObject(new LineSegment(Color.RED, j, y0, j+1, y1));
+							plot.addObject(new VerticalBar(Color.RED,j,y0 ));
 						}
 						else if(i == 1){
-							plot.addObject(new LineSegment(Color.GREEN, j, y0, j+1, y1));
+							plot.addObject(new VerticalBar(Color.GREEN,j,y0));
 
 						}
 						else if(i == 2){
-							plot.addObject(new LineSegment(Color.BLUE, j, y0, j+1, y1));
+							plot.addObject(new VerticalBar(Color.BLUE,j,y0 ));
 
 						}
 					}
@@ -138,6 +199,12 @@ public class ImageThreshold extends Frame implements ActionListener {
 			}
 		}
 		return h;
+	}
+
+	private void plotVerticleBar(Color color, int position, int length){
+		plot.clearObjects();
+ 		plot.addObject(new VerticalBar(color, position, length));
+
 	}
 
 	private void manualThreshold(int threshold,BufferedImage img) {

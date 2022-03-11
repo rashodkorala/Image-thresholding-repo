@@ -85,21 +85,3 @@ class VerticalBar implements Plotable {
 	}
 }
 
-class LineSegment implements Plotable {
-
-	int x0, y0, x1, y1;
-	Color color;
-	// Constructor
-	public LineSegment(Color clr, int x0, int y0, int x1, int y1) {
-		color = clr;
-		this.x0 = x0; this.x1 = x1;
-		this.y0 = y0; this.y1 = y1;
-	}
-
-	@Override
-	public void plot(Graphics g, int xoffset, int yoffset) {
-		g.setColor(color);
-		g.drawLine(xoffset+x0, 772-yoffset-y0, xoffset+x1, 772-yoffset-y1);
-	}
-
-}
