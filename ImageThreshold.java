@@ -177,8 +177,8 @@ public class ImageThreshold extends Frame implements ActionListener {
 		int numberOfGroups = (int)(width * height * 1.0) / windowSize;
 
 		for (int i = 1; i < numberOfGroups; i++) {
-			int startX = 7*(i-1);
-			int startY = 7*(i-1);
+			int startX = windowSize * (i-1);
+			int startY = windowSize * (i-1);
 			int endX = 7*i - 1;
 			int endY = 7*i - 1;
 			if(endX > width) {
@@ -216,6 +216,7 @@ public class ImageThreshold extends Frame implements ActionListener {
 
 	public int[] mean(int startX,int startY,int endX,int endY, BufferedImage image) {
 		double[] mean = new double[] {0,0,0};
+		System.out.println(startX + " " + startY + " " + endX + " " + endY);
 		for (int i = startX; i < endX; i++) {
 			for (int j = startY; j < endY; j++) {
 				Color clr = new Color(image.getRGB(i,j));
