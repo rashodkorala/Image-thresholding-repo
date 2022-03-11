@@ -5,6 +5,7 @@ import java.awt.*;
 import java.awt.event.*;
 import java.awt.image.*;
 import java.io.*;
+import java.util.Arrays;
 import javax.imageio.*;
 
 // Main class
@@ -85,15 +86,13 @@ public class ImageThreshold extends Frame implements ActionListener {
 				texThres.setText("128");
 				threshold = 128;
 			}
-			manualThreshold(threshold,source.image);
+			manualThreshold(new int[] {threshold,threshold,threshold},source.image);
 		}else if ( ((Button)e.getSource()).getLabel().equals("Automatic Selection") ) {
-			int i = autoThreshold(source.image);
-			System.out.println(i);
-			manualThreshold(i,source.image);
+			int[] threshold = auto_thresholdForChannel(source.image);
+			manualThreshold(threshold,source.image);
 		}else if ( ((Button)e.getSource()).getLabel().equals("Otsu's Method") ) {
 			int[] i = otsuThreshold(source.image);
-			System.out.println(i);
-			manualThreshold(i[0],source.image);
+			manualThreshold(i,source.image);
 		}else if ( ((Button)e.getSource()).getLabel().equals("Adaptive Mean-C") ) {
 			int offset;
 			try {
@@ -202,12 +201,10 @@ public class ImageThreshold extends Frame implements ActionListener {
 	}
 
 	private void plotVerticleBar(Color color, int position, int length){
-		plot.clearObjects();
  		plot.addObject(new VerticalBar(color, position, length));
-
 	}
 
-	private void manualThreshold(int threshold,BufferedImage img) {
+	private void manualThreshold(int[] thresholds,BufferedImage img) {
 		 int[][] Fred=new int [width][height];
 		 int [][] FGreen=new int [width][height];
 		 int [][] FBlue=new int [width][height];
@@ -216,15 +213,15 @@ public class ImageThreshold extends Frame implements ActionListener {
 		for (int i = 0; i <width ; i++) {
 			for (int j = 0; j <height ; j++) {
 				Color clr=new Color(img.getRGB(i,j));
-				if (clr.getRed()<threshold){
+				if (clr.getRed()<thresholds[0]){
 					Fred[i][j]=0;
 				}else {
 					Fred[i][j] = 255;
-				}if (clr.getGreen()<threshold){
+				}if (clr.getGreen()<thresholds[1]){
 					FGreen[i][j]=0;
 				}else {FGreen[i][j]=255;}
 
-				if(clr.getBlue()<threshold){
+				if(clr.getBlue()<thresholds[2]){
 						FBlue[i][j]=0;
 					}else{
 					FBlue[i][j]=255;
@@ -234,8 +231,14 @@ public class ImageThreshold extends Frame implements ActionListener {
 			}
 		}
 		target.resetImage(image.image);
-		int[][] ints = generateHistogram(target.image);
-		plotHistogram(ints);
+		// int[][] ints = generateHistogram(target.image);
+		// plotHistogram(ints);
+	
+		plot.clearObjects();
+		plotVerticleBar(Color.RED, thresholds[0], 120);
+		plotVerticleBar(Color.GREEN, thresholds[1], 120);
+		plotVerticleBar(Color.BLUE, thresholds[2], 120);
+
 	}
 	private int autoThreshold(BufferedImage img) {
 		int T = 128;
@@ -281,6 +284,139 @@ public class ImageThreshold extends Frame implements ActionListener {
 			T=(avgG1 + avgG2)/2;
 		}
 		return T;
+	}
+
+	private int[] auto_thresholdForChannel(BufferedImage img){
+		int []chnT=new int[]{0,0,0};
+		int RT = 128;
+		int GT = 128;
+		int BT = 128;
+
+		int Rg1tot = 0,Rg2tot = 0;
+		int Gg1tot = 0,Gg2tot = 0;
+
+		int Bg1tot = 0,Bg2tot = 0;
+		int[][] Rg1 = new int[width][height];
+		int[][] Rg2 = new int[width][height];
+
+		int[][] Gg1 = new int[width][height];
+		int[][] Gg2 = new int[width][height];
+
+		int[][] Bg1 = new int[width][height];
+		int[][] Bg2 = new int[width][height];
+
+
+		int RprevT=0;
+		int GprevT=0;
+		int BprevT=0;
+		while((RT-RprevT)>=0) {
+			for (int i = 0; i < width; i++) {
+				for (int j = 0; j < height; j++) {
+					Color clr = new Color(img.getRGB(i, j));
+					int grey = clr.getRed();
+					if (grey < RT) {
+						Rg1[i][j] = grey;
+					} else {
+						Rg2[i][j] = grey;
+					}
+				/*if (clr.getRed() < T) {
+					g1[i][j] = clr.getRed();
+				} else {
+					Fredg2[i][j] = clr.getRed();
+				}
+				if (clr.getGreen() < T) {
+					FGreeng1[i][j] = clr.getGreen();
+				} else {
+					FGreeng2[i][j] = clr.getGreen();
+				}
+				if (clr.getBlue() < T) {
+					FBlueg1[i][j] = clr.getBlue();
+				} else {
+					FBlueg2[i][j] = clr.getBlue();
+				}*/
+					Rg1tot = Rg1tot + Rg1[i][j];
+					Rg2tot = Rg2tot + Rg2[i][j];
+				}
+			}
+			int RavgG1 = Rg1tot / (width * height);
+			int RavgG2 = Rg2tot / (width * height);
+			RprevT=RT;
+			RT=(RavgG1 + RavgG2)/2;
+		}
+
+		while((GT-GprevT)>=0) {
+			for (int i = 0; i < width; i++) {
+				for (int j = 0; j < height; j++) {
+					Color clr = new Color(img.getRGB(i, j));
+					int grey = clr.getGreen();
+					if (grey < GT) {
+						Gg1[i][j] = grey;
+					} else {
+						Gg2[i][j] = grey;
+					}
+				/*if (clr.getRed() < T) {
+					g1[i][j] = clr.getRed();
+				} else {
+					Fredg2[i][j] = clr.getRed();
+				}
+				if (clr.getGreen() < T) {
+					FGreeng1[i][j] = clr.getGreen();
+				} else {
+					FGreeng2[i][j] = clr.getGreen();
+				}
+				if (clr.getBlue() < T) {
+					FBlueg1[i][j] = clr.getBlue();
+				} else {
+					FBlueg2[i][j] = clr.getBlue();
+				}*/
+					Gg1tot = Gg1tot + Gg1[i][j];
+					Gg2tot = Gg2tot + Gg2[i][j];
+				}
+			}
+			int GavgG1 = Gg1tot / (width * height);
+			int GavgG2 = Gg2tot / (width * height);
+			GprevT=GT;
+			GT=(GavgG1 + GavgG2)/2;
+		}
+		while((BT-BprevT)>=0) {
+			for (int i = 0; i < width; i++) {
+				for (int j = 0; j < height; j++) {
+					Color clr = new Color(img.getRGB(i, j));
+					int grey = clr.getBlue();
+					if (grey < BT) {
+						Bg1[i][j] = grey;
+					} else {
+						Bg2[i][j] = grey;
+					}
+				/*if (clr.getRed() < T) {
+					g1[i][j] = clr.getRed();
+				} else {
+					Fredg2[i][j] = clr.getRed();
+				}
+				if (clr.getGreen() < T) {
+					FGreeng1[i][j] = clr.getGreen();
+				} else {
+					FGreeng2[i][j] = clr.getGreen();
+				}
+				if (clr.getBlue() < T) {
+					FBlueg1[i][j] = clr.getBlue();
+				} else {
+					FBlueg2[i][j] = clr.getBlue();
+				}*/
+					Bg1tot = Bg1tot + Bg1[i][j];
+					Bg2tot = Bg2tot + Bg2[i][j];
+				}
+			}
+			int BavgG1 = Bg1tot / (width * height);
+			int BavgG2 = Bg2tot / (width * height);
+			BprevT=BT;
+			BT=(BavgG1 + BavgG2)/2;
+		}
+		chnT[0]=RT;
+		chnT[1]=GT;
+		chnT[2]=BT;
+
+		return chnT;
 	}
 
 
